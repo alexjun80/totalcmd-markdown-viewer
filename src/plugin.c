@@ -3,16 +3,21 @@
 #include <windows.h>
 #include <wchar.h>
 #include <stdio.h>
+#include "position.h"
 
 static HINSTANCE instance;
-typedef struct { PROCESS_INFORMATION pi; } State;
+typedef struct { PROCESS_INFORMATION pi; HWND root; BOOL placed; } State;
 static LRESULT CALLBACK HostProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     State *s = (State*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
+    if (msg == WM_TIMER && s && !s->placed && IsWindowVisible(s->root)) {
+        PlaceLister(s->root); s->placed=TRUE;
+    }
     if (msg == WM_TIMER || msg == WM_SIZE) {
         HWND child = GetWindow(hwnd, GW_CHILD); RECT r; GetClientRect(hwnd, &r);
         if (child) MoveWindow(child, 0, 0, r.right, r.bottom, TRUE);
     }
     if (msg == WM_DESTROY && s) {
+        SaveLister(s->root);
         KillTimer(hwnd, 1);
         if (s->pi.hProcess) { TerminateProcess(s->pi.hProcess, 0); CloseHandle(s->pi.hProcess); CloseHandle(s->pi.hThread); }
         HeapFree(GetProcessHeap(), 0, s);
@@ -20,7 +25,7 @@ static LRESULT CALLBACK HostProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
-BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID reserved) { if (reason == DLL_PROCESS_ATTACH) { instance=h; DisableThreadLibraryCalls(h); } return TRUE; }
+BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID reserved) { if (reason == DLL_PROCESS_ATTACH) { instance=h; DisableThreadLibraryCalls(h); } else if (reason == DLL_PROCESS_DETACH && position_data) { UnmapViewOfFile(position_data); position_data=NULL; } return TRUE; }
 __declspec(dllexport) HWND __stdcall ListLoadW(HWND parent, wchar_t *file, int flags) {
     wchar_t path[32768], exe[32768], *slash, *command; STARTUPINFOW si={sizeof(si)}; PROCESS_INFORMATION pi={0};
     if (!GetModuleFileNameW(instance, path, 32768)) return NULL;
@@ -41,7 +46,7 @@ __declspec(dllexport) HWND __stdcall ListLoadW(HWND parent, wchar_t *file, int f
     swprintf(command,n,L"\"%ls\" %llu \"%ls\"",exe,(unsigned long long)(ULONG_PTR)host,file);
     BOOL ok=CreateProcessW(exe,command,NULL,NULL,FALSE,CREATE_NO_WINDOW,NULL,path,&si,&pi); HeapFree(GetProcessHeap(),0,command);
     if (!ok) { DestroyWindow(host); return NULL; }
-    s->pi=pi; SetTimer(host,1,200,NULL); return host;
+    s->pi=pi; s->root=GetAncestor(parent,GA_ROOT); SetTimer(host,1,200,NULL); return host;
 }
 __declspec(dllexport) HWND __stdcall ListLoad(HWND parent, char *file, int flags) {
     int n=MultiByteToWideChar(CP_ACP,0,file,-1,NULL,0); if (!n) return NULL;
@@ -50,3 +55,5 @@ __declspec(dllexport) HWND __stdcall ListLoad(HWND parent, char *file, int flags
 }
 __declspec(dllexport) void __stdcall ListCloseWindow(HWND hwnd) { DestroyWindow(hwnd); }
 __declspec(dllexport) void __stdcall ListGetDetectString(char *s, int maxlen) { const char *v="EXT=\"MD\" | EXT=\"MARKDOWN\""; if(maxlen>0) { lstrcpynA(s,v,maxlen); } }
+
+

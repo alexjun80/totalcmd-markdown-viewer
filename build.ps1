@@ -1,11 +1,11 @@
-param([Parameter(Mandatory=$true)][string]$Zig)
+param([Parameter(Mandatory=$true)][string]$Zig, [string]$OutputDir = "dist")
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 foreach ($arch in @('32','64')) {
     $target = if ($arch -eq '64') { 'x86_64-windows-gnu' } else { 'x86-windows-gnu' }
     $platform = if ($arch -eq '64') { 'x64' } else { 'x86' }
-    $out = Join-Path $root "dist/$arch"
+    $out = Join-Path (Join-Path $root $OutputDir) $arch
     New-Item -ItemType Directory -Force $out | Out-Null
     $definition = if ($arch -eq '32') { Join-Path $root 'src\plugin32.def' } else { @() }
     & $Zig cc -target $target -shared -O2 $definition "$root/src/plugin.c" -o "$out/Markdown.wlx$($arch -replace '^32$','')" -luser32
@@ -15,6 +15,7 @@ foreach ($arch in @('32','64')) {
     & $csc /nologo /target:winexe /platform:$platform "/out:$out/viewer$arch.exe" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll (Join-Path $root 'src\Viewer.cs')
     if ($LASTEXITCODE) { throw 'Viewer build failed' }
 }
+
 
 
 
