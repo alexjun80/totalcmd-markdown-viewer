@@ -1,0 +1,5 @@
+EXPORTS
+  ListLoad=ListLoad@12
+  ListLoadW=ListLoadW@12
+  ListCloseWindow=ListCloseWindow@4
+  ListGetDetectString=ListGetDetectString@8
