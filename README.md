@@ -2,7 +2,7 @@
 
 [Русская версия](README.ru.md)
 
-A Total Commander Lister plugin that renders `.md` and `.markdown` files when you press F3. It uses the MD4C parser and a Windows Forms viewer hosted inside Lister. Headings, lists, fenced code, tables, task lists and strikethrough are supported.
+A Total Commander Lister plugin that renders `.md` and `.markdown` files when you press F3. It uses the MD4C parser and a Windows Forms viewer hosted inside Lister. Headings, lists, fenced code, tables, task lists and strikethrough are supported. Tables can immediately follow a paragraph without a blank line.
 
 ## Installation
 
@@ -17,4 +17,5 @@ The first Markdown Lister window in each Total Commander session opens on the sa
 ## Build
 
 Install Zig 0.13 and .NET Framework 4.x, then run `powershell -ExecutionPolicy Bypass -File build.ps1 -Zig C:\path\to\zig.exe`. Outputs are written to `dist/32` and `dist/64`. The vendored MD4C 0.5.2 code is distributed under its [MIT license](vendor/md4c/LICENSE.md).
+
 
